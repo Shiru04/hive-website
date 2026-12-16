@@ -10,6 +10,7 @@ import sharp from 'sharp'
 import { Users } from './payload/collections/Users'
 import { Media } from './payload/collections/Media'
 import { Services } from './payload/collections/Services'
+import { Posts } from './payload/collections/Posts'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -30,7 +31,7 @@ export default buildConfig({
       importMapFile: path.resolve(dirname, '../app/(payload)/admin/importMap.js'),
     },
   },
-  collections: [Services, Media, Users],
+  collections: [Services, Posts, Media, Users],
   localization: {
     locales: [
       { code: 'en', label: 'English' },

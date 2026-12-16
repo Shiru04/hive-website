@@ -1,67 +1,47 @@
-import { cache } from "react";
+import { draftMode } from "next/headers";
+import { notFound } from "next/navigation";
 import BlogPost from "@/views/BlogPost.jsx";
 import { buildMetadata } from "@/seo/metadata.js";
 import PageTransition from "@/components/PageTransition.jsx";
-import { blogFetch } from "@/lib/hiveBlog.js";
+import { getPost, getServices } from "@/lib/cms.js";
 
-// Articles live in the API — render on every request so edits and new
-// posts are visible immediately without a redeploy.
-export const dynamic = "force-dynamic";
+// Rendered on first request, then cached; publishing in Payload revalidates.
+export const revalidate = 3600;
+export const dynamicParams = true;
 
-// cache() dedupes the fetch between generateMetadata and the page render
-// within a single request.
-const fetchPost = cache(async (slug) => {
-  const { res, error } = await blogFetch(
-    `/posts/${encodeURIComponent(slug)}`
-  );
-  if (error) return { post: null, status: "error" };
-  try {
-    if (res.status === 404) return { post: null, status: "notfound" };
-    if (!res.ok) throw new Error(`Error fetching article (${res.status})`);
-    return { post: await res.json(), status: "ready" };
-  } catch (err) {
-    console.error(err);
-    return { post: null, status: "error" };
-  }
-});
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params;
-  const { post, status } = await fetchPost(slug);
+  const { isEnabled: draft } = await draftMode();
+  const post = await getPost(slug, lang, draft);
   if (!post) {
-    return {
-      ...buildMetadata({
-        lang,
-        path: `/blog/${slug}`,
-        title: status === "notfound" ? "Article not found" : "Blog & Insights",
-        description:
-          "Hive Media's articles on performance marketing, web development and operations for service-based businesses.",
-      }),
-      robots: { index: false, follow: false },
-    };
+    return { ...buildMetadata({ lang, path: `/blog/${slug}`, title: "Article not found" }), robots: { index: false, follow: false } };
   }
   const metadata = buildMetadata({
     lang,
     path: `/blog/${slug}`,
-    title: post.seoTitle || post.title,
-    description: post.metaDescription || post.excerpt,
+    title: post.metaTitle,
+    description: post.metaDescription,
     ogType: "article",
-    ogImage: post.ogImage || post.coverImage || undefined,
+    ogImage: post.ogImage?.url,
   });
-  // Content-freshness signals (article:published_time / article:modified_time)
   if (post.publishedAt) metadata.openGraph.publishedTime = post.publishedAt;
-  if (post.updatedAt || post.publishedAt) {
-    metadata.openGraph.modifiedTime = post.updatedAt || post.publishedAt;
-  }
+  if (post.updatedAt) metadata.openGraph.modifiedTime = post.updatedAt;
+  if (post.noindex || draft) metadata.robots = { index: false, follow: true };
   return metadata;
 }
 
 export default async function Page({ params }) {
   const { lang, slug } = await params;
-  const { post, status } = await fetchPost(slug);
+  const { isEnabled: draft } = await draftMode();
+  const [post, services] = await Promise.all([getPost(slug, lang, draft), getServices(lang)]);
+  if (!post) notFound();
   return (
     <PageTransition>
-      <BlogPost post={post} slug={slug} lang={lang} status={status} />
+      <BlogPost post={post} lang={lang} services={services} draft={draft} />
     </PageTransition>
   );
 }

@@ -250,3 +250,19 @@ main {
 .cms-content blockquote { @apply border-l-2 border-hive-yellow/60 pl-4 italic text-slate-200; }
 .cms-content img { @apply rounded-xl border border-slate-800 h-auto max-w-full; }
 .cms-content hr { @apply border-slate-800; }
+/* Blog posts (Payload Lexical) */
+.cms-post { @apply space-y-5 text-slate-300; }
+.cms-post h2 { @apply text-2xl sm:text-3xl font-bold mt-10; }
+.cms-post h3 { @apply text-xl sm:text-2xl mt-8; }
+.cms-post h4 { @apply text-lg mt-6; }
+.cms-post blockquote { @apply border-l-4 border-hive-yellow pl-5 text-lg not-italic text-slate-100; }
+.cms-post code { @apply px-1.5 py-0.5 rounded bg-slate-800 text-hive-yellow text-[0.9em] font-mono; }
+.cms-post pre code { @apply p-0 bg-transparent text-slate-200; }
+.cms-post table { @apply w-full border-collapse text-sm my-6 block overflow-x-auto sm:table; }
+.cms-post th, .cms-post td { @apply border border-slate-700 px-3 py-2 text-left align-top; }
+.cms-post th { @apply bg-slate-800 font-semibold text-slate-100; }
+.cms-post li[role="checkbox"] { @apply list-none -ml-6 flex gap-2 items-start; }
+.cms-post li[role="checkbox"] input { @apply mt-1.5 accent-hive-yellow; }
+.cms-post li[aria-checked="true"] { @apply line-through text-slate-500; }
+.cms-post mark { @apply bg-hive-yellow/20 text-inherit px-0.5 rounded; }
+.cms-post .not-prose a { @apply no-underline; }

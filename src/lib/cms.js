@@ -46,6 +46,7 @@ const texts = (rows) => (rows || []).map((r) => r?.text).filter(Boolean);
 
 function normalizeService(doc) {
   return {
+    id: doc.id,
     slug: doc.slug,
     title: doc.title,
     shortTitle: doc.shortTitle || doc.title,
@@ -128,3 +129,65 @@ export async function getPricingPlans(lang) {
   const services = await getServices(lang);
   return services.flatMap((s) => s.plans.filter((p) => p.showOnServicesPage));
 }
+
+// ─── Blog ────────────────────────────────────────────────────────────────
+
+function normalizePostSummary(doc) {
+  return {
+    id: doc.id,
+    slug: doc.slug,
+    title: doc.title,
+    excerpt: doc.excerpt || "",
+    publishedAt: doc.publishedAt || null,
+    updatedAt: doc.updatedAt || null,
+    readingTime: doc.readingTime || null,
+    tags: doc.tags || [],
+    authorName: doc.authorName || "Hive Media",
+    coverImage: normalizeMedia(doc.coverImage, "card"),
+  };
+}
+
+/** Published posts, newest first. Empty list when the CMS is not configured. */
+export const getPosts = cache(async (lang, { limit = 50 } = {}) => {
+  if (!CMS_ENABLED) return [];
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({
+    collection: "posts",
+    locale: lang,
+    fallbackLocale: "en",
+    where: { _status: { equals: "published" } },
+    sort: "-publishedAt",
+    depth: 1,
+    limit,
+  });
+  return docs.map(normalizePostSummary);
+});
+
+/** One published post, or the latest draft when `draft` is true (preview). */
+export const getPost = cache(async (slug, lang, draft = false) => {
+  if (!CMS_ENABLED) return null;
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({
+    collection: "posts",
+    locale: lang,
+    fallbackLocale: "en",
+    where: draft
+      ? { slug: { equals: slug } }
+      : { and: [{ slug: { equals: slug } }, { _status: { equals: "published" } }] },
+    draft,
+    overrideAccess: draft,
+    depth: 2,
+    limit: 1,
+  });
+  const doc = docs[0];
+  if (!doc) return null;
+  return {
+    ...normalizePostSummary(doc),
+    coverImage: normalizeMedia(doc.coverImage, "hero"),
+    content: doc.content || null,
+    metaTitle: doc.metaTitle || doc.title,
+    metaDescription: doc.metaDescription || doc.excerpt || "",
+    ogImage: normalizeMedia(doc.ogImage || doc.coverImage, "hero"),
+    noindex: Boolean(doc.noindex),
+  };
+});

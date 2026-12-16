@@ -19,7 +19,10 @@ async function revalidateSite(context: Record<string, unknown>) {
   }
 }
 
-export const revalidateAfterChange: CollectionAfterChangeHook = async ({ doc, req }) => {
+export const revalidateAfterChange: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  // Draft autosaves (posts) don't change the public site: skip them unless
+  // the doc was published before (unpublish / revert must still refresh).
+  if (doc?._status === 'draft' && previousDoc?._status !== 'published') return doc
   await revalidateSite(req.context)
   return doc
 }
