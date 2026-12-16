@@ -272,5 +272,36 @@
     "industries_desc": "Hive Media provides digital marketing services for construction, HVAC, and manufacturing companies. Industry-specific strategies that drive qualified leads.",
     "blog_title": "Blog & Insights",
     "blog_desc": "Hive Media's articles on performance marketing, web development and operations for service-based businesses."
+  },
+  "pricing": {
+    "starting_at": "Starting at {{price}}",
+    "per_month": "/mo",
+    "badge": "Pricing",
+    "heading": "Simple, transparent starting prices",
+    "sub": "Every project is quoted to scope, but you should know where we start before you book a call.",
+    "cta": "Get a quote",
+    "service_heading": "Pricing",
+    "plans": {
+      "website": {
+        "name": "Next.js website",
+        "desc": "A fast, conversion-focused website built on Next.js, designed and written to turn visitors into leads.",
+        "features": [
+          "Strategy, UX and conversion-focused copy",
+          "Custom design, mobile-first",
+          "Next.js + Tailwind, Lighthouse 90+",
+          "Technical SEO, Analytics and Tag Manager"
+        ]
+      },
+      "management": {
+        "name": "Monthly management",
+        "desc": "We host, run and maintain your site on our infrastructure so you never have to think about it.",
+        "features": [
+          "Hosting on our Vercel infrastructure",
+          "Payload CMS to edit your own content",
+          "Managed Postgres database on our VPS",
+          "Updates, monitoring and technical support"
+        ]
+      }
+    }
   }
 }

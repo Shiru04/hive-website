@@ -5,13 +5,13 @@ import Link from "next/link";
 import JsonLd from "../seo/JsonLd.jsx";
 import ServiceCard from "../components/ServiceCard.jsx";
 import { useLang } from "../hooks/useLang.js";
-import { useLocalizedServices } from "../hooks/useLocalizedData.js";
 import Reveal from "../components/Reveal.jsx";
+import PricingPlans from "../components/PricingPlans.jsx";
 
-export default function Services() {
+/** `services` and `plans` come from the CMS (see src/lib/cms.js). */
+export default function Services({ services = [], plans = [] }) {
   const { t } = useTranslation();
   const { lp } = useLang();
-  const services = useLocalizedServices();
 
   return (
     <>
@@ -43,6 +43,21 @@ export default function Services() {
             </Reveal>
           ))}
         </div>
+
+        {/* Pricing */}
+        {plans.length > 0 && (
+        <div className="mt-16">
+          <div className="mb-8 max-w-3xl">
+            <p className="inline-flex items-center gap-2 rounded-full border border-hive-yellow/30 bg-hive-yellow/5 px-4 py-1.5 text-sm font-medium text-hive-yellow mb-4">
+              <span className="w-1.5 h-1.5 rounded-full bg-hive-yellow" />
+              {t("pricing.badge")}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3">{t("pricing.heading")}</h2>
+            <p className="text-base text-slate-300 leading-relaxed">{t("pricing.sub")}</p>
+          </div>
+          <PricingPlans plans={plans} />
+        </div>
+        )}
 
         {/* CTA banner */}
         <div className="mt-14 rounded-2xl border border-slate-700/80 bg-gradient-to-r from-slate-900 via-slate-900/95 to-hive-yellow/5 p-8 sm:p-10 text-center">

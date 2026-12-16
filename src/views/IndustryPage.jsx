@@ -8,14 +8,13 @@ import Breadcrumbs from "../components/Breadcrumbs.jsx";
 import { buildIndustrySchema } from "../seo/schemaHelpers.js";
 import NotFound from "./NotFound.jsx";
 import { useLang } from "../hooks/useLang.js";
-import { useLocalizedIndustry, useLocalizedRelevantServices } from "../hooks/useLocalizedData.js";
+import { useLocalizedIndustry } from "../hooks/useLocalizedData.js";
 
-export default function IndustryPage() {
+export default function IndustryPage({ relevantServices = [] }) {
   const { slug } = useParams();
   const { t } = useTranslation();
   const { lp } = useLang();
   const industry = useLocalizedIndustry(slug);
-  const relevantServices = useLocalizedRelevantServices(slug);
 
   if (!industry) return <NotFound />;
 

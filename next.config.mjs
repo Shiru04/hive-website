@@ -1,8 +1,14 @@
+import { withPayload } from "@payloadcms/next/withPayload";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   eslint: {
     // The project keeps its own flat eslint config (run via `npm run lint`).
     ignoreDuringBuilds: true,
+  },
+  images: {
+    // CMS uploads served from Vercel Blob in production.
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
   experimental: {
     viewTransition: true,
@@ -30,7 +36,7 @@ const nextConfig = {
       // lived at /services, /about, ...) keep working at /en/...
       {
         source:
-          "/:path((?!en$|es$|de$|en/|es/|de/|portal|api|_next|.*\\..*).+)",
+          "/:path((?!en$|es$|de$|en/|es/|de/|portal|admin|api|_next|.*\\..*).+)",
         destination: "/en/:path",
         permanent: true,
       },
@@ -38,4 +44,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withPayload(nextConfig, { devBundleServerPackages: false });

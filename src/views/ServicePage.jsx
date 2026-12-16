@@ -1,30 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import Image from "next/image";
 import { useTranslation } from "react-i18next";
 import JsonLd from "../seo/JsonLd.jsx";
 import Breadcrumbs from "../components/Breadcrumbs.jsx";
 import ServiceCard from "../components/ServiceCard.jsx";
 import { buildServiceSchema } from "../seo/schemaHelpers.js";
-import NotFound from "./NotFound.jsx";
 import { useLang } from "../hooks/useLang.js";
-import { useLocalizedService, useLocalizedRelatedServices } from "../hooks/useLocalizedData.js";
 import { SERVICE_ICONS } from "../components/serviceIcons.jsx";
+import PricingPlans from "../components/PricingPlans.jsx";
 import { unstable_ViewTransition as ViewTransition } from "react";
 
-export default function ServicePage() {
-  const { slug } = useParams();
+/**
+ * `service` and `related` come from the CMS (see src/lib/cms.js); `content`
+ * is the service's optional rich text, already rendered on the server.
+ */
+export default function ServicePage({ service, related = [], content = null }) {
+  const { slug } = service;
   const { t } = useTranslation();
   const { lp } = useLang();
-  const service = useLocalizedService(slug);
-  const related = useLocalizedRelatedServices(slug, 3);
-
-  if (!service) return <NotFound />;
 
   return (
     <>
-      <JsonLd schema={buildServiceSchema(service)} />
+      <JsonLd schema={buildServiceSchema(service, t)} />
       <section className="pt-8 pb-14 space-y-14">
         {/* Breadcrumbs */}
         <div>
@@ -37,6 +36,7 @@ export default function ServicePage() {
           />
 
           {/* Hero */}
+          <div className={service.heroImage ? "grid gap-10 lg:grid-cols-2 lg:items-center" : ""}>
           <div className="max-w-3xl">
             {SERVICE_ICONS[slug] && (
               <ViewTransition name={`svc-${slug}`} share="morph" default="none">
@@ -64,6 +64,20 @@ export default function ServicePage() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
               </svg>
             </Link>
+          </div>
+          {service.heroImage && (
+            <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
+              <Image
+                src={service.heroImage.url}
+                alt={service.heroImage.alt}
+                width={service.heroImage.width || 1600}
+                height={service.heroImage.height || 900}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="h-auto w-full object-cover"
+                priority
+              />
+            </div>
+          )}
           </div>
         </div>
 
@@ -105,6 +119,23 @@ export default function ServicePage() {
             ))}
           </div>
         </div>
+
+        {/* Extra content (CMS rich text) */}
+        {content && (
+          <div className="pt-8 border-t border-slate-800 max-w-3xl cms-content">
+            {content}
+          </div>
+        )}
+
+        {/* Pricing */}
+        {service.plans?.length > 0 && (
+          <div className="pt-8 border-t border-slate-800">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-50 mb-6">
+              {t("pricing.service_heading")}
+            </h2>
+            <PricingPlans plans={service.plans} />
+          </div>
+        )}
 
         {/* Who this is for */}
         <div className="rounded-2xl border border-hive-yellow/30 bg-gradient-to-br from-hive-yellow/5 to-transparent p-8 max-w-4xl">

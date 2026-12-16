@@ -1,3 +1,5 @@
+import { buildOffer } from "../lib/pricing.js";
+
 export const SITE_URL = "https://hivemediastop.com";
 
 export const ORG = {
@@ -18,7 +20,11 @@ export function buildBreadcrumbs(items) {
   };
 }
 
-export function buildServiceSchema(service) {
+export function buildServiceSchema(service, t) {
+  const url = `${SITE_URL}/services/${service.slug}`;
+  const offers = (service.plans || []).map((plan) =>
+    buildOffer(plan, plan.name || (t ? t(`pricing.plans.${plan.id}.name`) : plan.id), url)
+  );
   return {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -35,6 +41,7 @@ export function buildServiceSchema(service) {
       { name: "Services", url: `${SITE_URL}/services` },
       { name: service.title, url: `${SITE_URL}/services/${service.slug}` },
     ]),
+    ...(offers.length > 0 && { offers }),
   };
 }
 

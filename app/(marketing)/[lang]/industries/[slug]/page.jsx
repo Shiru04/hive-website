@@ -4,6 +4,7 @@ import { INDUSTRIES } from "@/data/industries.js";
 import { getLocalizedIndustry } from "@/data/localize.js";
 import { buildMetadata } from "@/seo/metadata.js";
 import PageTransition from "@/components/PageTransition.jsx";
+import { getServicesBySlugs } from "@/lib/cms.js";
 
 export function generateStaticParams() {
   return INDUSTRIES.map((i) => ({ slug: i.slug }));
@@ -23,10 +24,12 @@ export async function generateMetadata({ params }) {
 
 export default async function Page({ params }) {
   const { lang, slug } = await params;
-  if (!getLocalizedIndustry(slug, lang)) notFound();
+  const industry = getLocalizedIndustry(slug, lang);
+  if (!industry) notFound();
+  const relevantServices = await getServicesBySlugs(industry.relevantServices, lang);
   return (
     <PageTransition>
-      <IndustryPage />
+      <IndustryPage relevantServices={relevantServices.map(({ content: _c, ...s }) => s)} />
     </PageTransition>
   );
 }

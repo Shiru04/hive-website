@@ -69,7 +69,7 @@ export const SERVICES = [
     ],
     metaTitle: "Website Design & Development for Service Businesses",
     metaDescription:
-      "Hive Media builds fast, conversion-focused websites for service businesses. React, Vite, Tailwind — built for speed, SEO and lead generation.",
+      "Hive Media builds fast, conversion-focused websites for service businesses. Built on Next.js for speed, SEO and lead generation — starting at $3,500.00, with managed hosting starting at $149.00/mo.",
     heroTagline: "Websites that load fast, explain clearly and convert.",
     heroDescription:
       "Your website is where ad traffic lands, where organic visitors decide to call, and where prospects judge your credibility. We build sites that do all three well.",
@@ -87,19 +87,20 @@ export const SERVICES = [
       {
         step: "3",
         title: "Development",
-        text: "We build with React, Vite and Tailwind for speed and SEO. Every page scores 90+ on Lighthouse.",
+        text: "We build with Next.js and Tailwind for speed and SEO, with Payload CMS so you can edit your own content. Every page scores 90+ on Lighthouse.",
       },
       {
         step: "4",
         title: "Launch & handoff",
-        text: "We launch, verify tracking is working, and hand off with documentation. Ongoing support available.",
+        text: "We launch, verify tracking is working, and hand off with documentation. Optional monthly management keeps it hosted, updated and supported.",
       },
     ],
     includes: [
       "UX strategy and sitemap",
       "Conversion-focused copywriting",
       "Responsive design (mobile-first)",
-      "React + Vite + Tailwind development",
+      "Next.js + Tailwind development",
+      "Payload CMS to edit your own content",
       "Technical SEO setup",
       "Google Analytics and Tag Manager",
       "Contact forms and lead capture",
@@ -108,6 +109,10 @@ export const SERVICES = [
     idealFor:
       "Service businesses that need a website that actually converts visitors into leads — not just a digital brochure.",
     relatedSlugs: ["seo", "google-ads", "analytics"],
+    plans: [
+      { id: "website", amount: 3500 },
+      { id: "management", amount: 149, interval: "month" },
+    ],
   },
   {
     slug: "seo",

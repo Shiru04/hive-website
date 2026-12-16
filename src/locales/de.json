@@ -272,5 +272,36 @@
     "industries_desc": "Hive Media bietet digitale Marketingleistungen für Bau-, HLK- und Fertigungsunternehmen. Branchenspezifische Strategien, die qualifizierte Leads generieren.",
     "blog_title": "Blog & Einblicke",
     "blog_desc": "Artikel von Hive Media zu Performance-Marketing, Webentwicklung und Betrieb für Dienstleistungsunternehmen."
+  },
+  "pricing": {
+    "starting_at": "Ab {{price}}",
+    "per_month": "/Monat",
+    "badge": "Preise",
+    "heading": "Klare, transparente Einstiegspreise",
+    "sub": "Jedes Projekt wird nach Umfang kalkuliert – aber Sie sollten wissen, wo wir anfangen, bevor Sie ein Gespräch buchen.",
+    "cta": "Angebot anfordern",
+    "service_heading": "Preise",
+    "plans": {
+      "website": {
+        "name": "Next.js-Website",
+        "desc": "Eine schnelle, konversionsorientierte Website auf Next.js, gestaltet und getextet, um Besucher zu Leads zu machen.",
+        "features": [
+          "Strategie, UX und konversionsorientierte Texte",
+          "Individuelles Design, Mobile-First",
+          "Next.js + Tailwind, Lighthouse 90+",
+          "Technisches SEO, Analytics und Tag Manager"
+        ]
+      },
+      "management": {
+        "name": "Monatliche Betreuung",
+        "desc": "Wir hosten, betreiben und warten Ihre Website auf unserer Infrastruktur – Sie müssen sich um nichts kümmern.",
+        "features": [
+          "Hosting auf unserer Vercel-Infrastruktur",
+          "Payload CMS zur eigenen Inhaltspflege",
+          "Verwaltete Postgres-Datenbank auf unserem VPS",
+          "Updates, Monitoring und technischer Support"
+        ]
+      }
+    }
   }
 }

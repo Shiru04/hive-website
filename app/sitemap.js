@@ -1,4 +1,4 @@
-import { SERVICES } from "@/data/services.js";
+import { getServices } from "@/lib/cms.js";
 import { INDUSTRIES } from "@/data/industries.js";
 import { SITE_URL, SUPPORTED_LANGS } from "@/seo/metadata.js";
 
@@ -43,9 +43,10 @@ async function fetchBlogPaths() {
 }
 
 export default async function sitemap() {
+  const services = await getServices("en");
   const pages = [
     ...STATIC_PATHS,
-    ...SERVICES.map((s) => ({
+    ...services.map((s) => ({
       path: `/services/${s.slug}`,
       changeFrequency: "monthly",
       priority: 0.8,

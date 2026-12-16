@@ -8,16 +8,12 @@ import ServiceCard from "../components/ServiceCard.jsx";
 import WhyHive from "../components/WhyHive.jsx";
 import ContactForm from "../components/ContactForm.jsx";
 import { useLang } from "../hooks/useLang.js";
-import { useLocalizedServices } from "../hooks/useLocalizedData.js";
 import Reveal from "../components/Reveal.jsx";
 
-const FEATURED_SLUGS = ["google-ads", "websites", "internal-tools"];
-
-export default function Home() {
+/** `services` = the services featured on the home page (from the CMS). */
+export default function Home({ services: featuredServices = [] }) {
   const { t } = useTranslation();
   const { lp } = useLang();
-  const allServices = useLocalizedServices();
-  const featuredServices = allServices.filter((s) => FEATURED_SLUGS.includes(s.slug));
   const process = t("home.process", { returnObjects: true });
 
   return (

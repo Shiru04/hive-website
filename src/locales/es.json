@@ -272,5 +272,36 @@
     "industries_desc": "Hive Media ofrece servicios de marketing digital para empresas de construcción, HVAC y manufactura. Estrategias específicas por industria que generan leads calificados.",
     "blog_title": "Blog e Ideas",
     "blog_desc": "Artículos de Hive Media sobre marketing de rendimiento, desarrollo web y operaciones para empresas de servicios."
+  },
+  "pricing": {
+    "starting_at": "A partir de {{price}}",
+    "per_month": "/mes",
+    "badge": "Precios",
+    "heading": "Precios de entrada claros y transparentes",
+    "sub": "Cada proyecto se cotiza según su alcance, pero deberías saber desde dónde partimos antes de agendar una llamada.",
+    "cta": "Solicitar cotización",
+    "service_heading": "Precios",
+    "plans": {
+      "website": {
+        "name": "Sitio web en Next.js",
+        "desc": "Un sitio rápido y enfocado en conversión, construido en Next.js, diseñado y redactado para convertir visitas en leads.",
+        "features": [
+          "Estrategia, UX y copy enfocado en conversión",
+          "Diseño a medida, mobile-first",
+          "Next.js + Tailwind, Lighthouse 90+",
+          "SEO técnico, Analytics y Tag Manager"
+        ]
+      },
+      "management": {
+        "name": "Administración mensual",
+        "desc": "Alojamos, operamos y mantenemos tu sitio en nuestra infraestructura para que no tengas que preocuparte por nada.",
+        "features": [
+          "Hosting en nuestra infraestructura de Vercel",
+          "Payload CMS para editar tu propio contenido",
+          "Base de datos Postgres administrada en nuestra VPS",
+          "Actualizaciones, monitoreo y soporte técnico"
+        ]
+      }
+    }
   }
 }
