@@ -1,6 +1,7 @@
 import { getServices } from "@/lib/cms.js";
 import { INDUSTRIES } from "@/data/industries.js";
 import { SITE_URL, SUPPORTED_LANGS } from "@/seo/metadata.js";
+import { blogFetch } from "@/lib/hiveBlog.js";
 
 // Generated on every request so new blog posts appear immediately.
 export const dynamic = "force-dynamic";
@@ -23,12 +24,9 @@ function languageAlternates(path) {
 }
 
 async function fetchBlogPaths() {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) return [];
+  const { res, error } = await blogFetch("/posts?limit=100");
+  if (error) return [];
   try {
-    const res = await fetch(`${apiUrl}/api/public/blog/posts?limit=100`, {
-      cache: "no-store",
-    });
     if (!res.ok) return [];
     const data = await res.json();
     return (data.items || []).map((post) => ({

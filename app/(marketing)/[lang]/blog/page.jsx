@@ -1,6 +1,7 @@
 import Blog from "@/views/Blog.jsx";
 import { buildMetadata } from "@/seo/metadata.js";
 import PageTransition from "@/components/PageTransition.jsx";
+import { blogFetch } from "@/lib/hiveBlog.js";
 
 // Blog content lives in the API — render on every request so new posts
 // show up without a redeploy.
@@ -18,13 +19,10 @@ export async function generateMetadata({ params }) {
 }
 
 async function fetchPosts() {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) return { posts: [], status: "error" };
+  const { res, error } = await blogFetch("/posts?limit=20");
+  if (error) return { posts: [], status: "error" };
   try {
-    const res = await fetch(`${apiUrl}/api/public/blog/posts?limit=20`, {
-      cache: "no-store",
-    });
-    if (!res.ok) throw new Error("Error fetching blog posts");
+    if (!res.ok) throw new Error(`Error fetching blog posts (${res.status})`);
     const data = await res.json();
     return { posts: data.items || [], status: "ready" };
   } catch (err) {
