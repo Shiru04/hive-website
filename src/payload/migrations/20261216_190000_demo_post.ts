@@ -43,7 +43,7 @@ function bars(w: number, h: number, values: number[], color: string) {
     .join('')
 }
 
-const svgImages: Record<string, { alt: { es: string; en: string }; svg: string }> = {
+export const svgImages: Record<string, { alt: { es: string; en: string }; svg: string }> = {
   cover: {
     alt: { es: 'Patrón de hexágonos amarillos sobre fondo oscuro', en: 'Yellow hexagon pattern on a dark background' },
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#020617"/><stop offset="1" stop-color="#1e293b"/></linearGradient><radialGradient id="glow" cx="0.7" cy="0.4" r="0.6"><stop offset="0" stop-color="#facc15" stop-opacity="0.45"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#g)"/>${hexagons(1600, 900, '#facc15', 0.18)}<rect width="1600" height="900" fill="url(#glow)"/>${bars(1600, 900, [0.25, 0.4, 0.55, 0.7, 0.95], '#facc15')}</svg>`,
@@ -212,9 +212,10 @@ export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
       locale: 'es',
       data: { alt: img.alt.es },
       file: { data: png, mimetype: 'image/png', name: `blog-demo-${key}.png`, size: png.length },
-      req,
+      // No shared req: Payload caches resized images on the request object,
+      // so reusing it would store the first image's bytes for every upload.
     })
-    await payload.update({ collection: 'media', id: doc.id, locale: 'en', data: { alt: img.alt.en }, req })
+    await payload.update({ collection: 'media', id: doc.id, locale: 'en', data: { alt: img.alt.en } })
     media[key] = doc.id as number
   }
 
