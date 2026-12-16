@@ -31,3 +31,4 @@ out
 # Payload local uploads (dev only; production uses Vercel Blob)
 /media
 next-env.d.ts
+*.tsbuildinfo
