@@ -1,4 +1,4 @@
-import { getServices, getPosts } from "@/lib/cms.js";
+import { getServices, getPosts, getCategories } from "@/lib/cms.js";
 import { INDUSTRIES } from "@/data/industries.js";
 import { SITE_URL, SUPPORTED_LANGS } from "@/seo/metadata.js";
 
@@ -24,13 +24,18 @@ function languageAlternates(path) {
 
 async function fetchBlogPaths() {
   try {
-    const posts = await getPosts("en", { limit: 500 });
-    return posts.map((post) => ({
+    const [{ posts }, categories] = await Promise.all([getPosts("en", { limit: 1000 }), getCategories("en")]);
+    const authors = [...new Set(posts.map((p) => p.author?.slug).filter(Boolean))];
+    const extra = [
+      ...categories.map((c) => ({ path: `/blog/category/${c.slug}`, changeFrequency: "weekly", priority: 0.5 })),
+      ...authors.map((a) => ({ path: `/blog/author/${a}`, changeFrequency: "monthly", priority: 0.4 })),
+    ];
+    return extra.concat(posts.map((post) => ({
       path: `/blog/${post.slug}`,
       lastModified: post.updatedAt || post.publishedAt || undefined,
       changeFrequency: "monthly",
       priority: 0.6,
-    }));
+    })));
   } catch {
     return [];
   }

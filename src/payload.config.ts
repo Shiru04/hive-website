@@ -11,6 +11,15 @@ import { Users } from './payload/collections/Users'
 import { Media } from './payload/collections/Media'
 import { Services } from './payload/collections/Services'
 import { Posts } from './payload/collections/Posts'
+import {
+  Authors,
+  Categories,
+  Comments,
+  Files,
+  PollVotes,
+  PostStats,
+  Subscribers,
+} from './payload/collections/blogSupport'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -31,7 +40,19 @@ export default buildConfig({
       importMapFile: path.resolve(dirname, '../app/(payload)/admin/importMap.js'),
     },
   },
-  collections: [Services, Posts, Media, Users],
+  collections: [
+    Services,
+    Posts,
+    Categories,
+    Authors,
+    Comments,
+    Subscribers,
+    PostStats,
+    PollVotes,
+    Media,
+    Files,
+    Users,
+  ],
   localization: {
     locales: [
       { code: 'en', label: 'English' },
@@ -73,7 +94,10 @@ export default buildConfig({
     // Without a token, uploads are stored in ./media for local development.
     vercelBlobStorage({
       enabled: Boolean(blobToken),
-      collections: { media: { disablePayloadAccessControl: true } },
+      collections: {
+        media: { disablePayloadAccessControl: true },
+        files: { disablePayloadAccessControl: true },
+      },
       token: blobToken,
       // Upload straight from the browser to Blob, bypassing Vercel's 4.5 MB body limit.
       clientUploads: true,

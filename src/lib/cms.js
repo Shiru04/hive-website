@@ -132,6 +132,26 @@ export async function getPricingPlans(lang) {
 
 // ─── Blog ────────────────────────────────────────────────────────────────
 
+const PUBLISHED = { _status: { equals: "published" } };
+
+function normalizeAuthor(a) {
+  if (!a || typeof a !== "object") return null;
+  return {
+    id: a.id,
+    name: a.name,
+    slug: a.slug,
+    title: a.title || "",
+    bio: a.bio || "",
+    photo: normalizeMedia(a.photo, "thumbnail"),
+    links: a.links || {},
+  };
+}
+
+function normalizeCategory(c) {
+  if (!c || typeof c !== "object") return null;
+  return { id: c.id, name: c.name, slug: c.slug, description: c.description || "" };
+}
+
 function normalizePostSummary(doc) {
   return {
     id: doc.id,
@@ -142,26 +162,106 @@ function normalizePostSummary(doc) {
     updatedAt: doc.updatedAt || null,
     readingTime: doc.readingTime || null,
     tags: doc.tags || [],
-    authorName: doc.authorName || "Hive Media",
+    featured: Boolean(doc.featured),
+    author: normalizeAuthor(doc.author),
+    categories: (doc.categories || []).map(normalizeCategory).filter(Boolean),
     coverImage: normalizeMedia(doc.coverImage, "card"),
   };
 }
 
-/** Published posts, newest first. Empty list when the CMS is not configured. */
-export const getPosts = cache(async (lang, { limit = 50 } = {}) => {
-  if (!CMS_ENABLED) return [];
+/**
+ * Published posts, newest first, with optional filters.
+ * Returns { posts, page, totalPages, total }.
+ */
+export const getPosts = cache(async (lang, opts = {}) => {
+  const { limit = 12, page = 1, category, tag, author, q, exclude, featuredFirst = false } = opts;
+  if (!CMS_ENABLED) return { posts: [], page: 1, totalPages: 1, total: 0 };
   const payload = await getPayloadClient();
-  const { docs } = await payload.find({
+  const and = [PUBLISHED];
+  if (category) and.push({ "categories.slug": { equals: category } });
+  if (author) and.push({ "author.slug": { equals: author } });
+  if (tag) and.push({ tags: { in: [tag] } });
+  if (exclude) and.push({ id: { not_in: [].concat(exclude) } });
+  if (q) and.push({ or: [{ title: { like: q } }, { excerpt: { like: q } }] });
+  const res = await payload.find({
     collection: "posts",
     locale: lang,
     fallbackLocale: "en",
-    where: { _status: { equals: "published" } },
-    sort: "-publishedAt",
+    where: { and },
+    sort: featuredFirst ? ["-featured", "-publishedAt"] : "-publishedAt",
     depth: 1,
     limit,
+    page,
   });
-  return docs.map(normalizePostSummary);
+  return {
+    posts: res.docs.map(normalizePostSummary),
+    page: res.page || 1,
+    totalPages: res.totalPages || 1,
+    total: res.totalDocs || 0,
+  };
 });
+
+export const getCategories = cache(async (lang) => {
+  if (!CMS_ENABLED) return [];
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({ collection: "categories", locale: lang, fallbackLocale: "en", sort: "order", depth: 0, pagination: false });
+  return docs.map(normalizeCategory);
+});
+
+export const getCategory = cache(async (slug, lang) => (await getCategories(lang)).find((c) => c.slug === slug) || null);
+
+export const getAuthor = cache(async (slug, lang) => {
+  if (!CMS_ENABLED) return null;
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({ collection: "authors", locale: lang, fallbackLocale: "en", where: { slug: { equals: slug } }, depth: 1, limit: 1 });
+  return normalizeAuthor(docs[0]);
+});
+
+/** All tags in use with their post counts, most used first. */
+export const getTags = cache(async () => {
+  if (!CMS_ENABLED) return [];
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({ collection: "posts", where: PUBLISHED, depth: 0, pagination: false, select: { tags: true } });
+  const counts = new Map();
+  for (const d of docs) for (const t of d.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([tag, count]) => ({ tag, count }));
+});
+
+function normalizeComment(c) {
+  return {
+    id: c.id,
+    parentId: c.parent && typeof c.parent === "object" ? c.parent.id : c.parent || null,
+    authorName: c.authorName,
+    body: c.body,
+    isTeamReply: Boolean(c.isTeamReply),
+    createdAt: c.createdAt,
+  };
+}
+
+/** Current slug of a published post that used to live at `oldSlug`, or null. */
+export const findRenamedPost = cache(async (oldSlug) => {
+  if (!CMS_ENABLED) return null;
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({
+    collection: "posts",
+    where: { and: [PUBLISHED, { previousSlugs: { in: [oldSlug] } }] },
+    depth: 0,
+    limit: 1,
+    select: { slug: true },
+  });
+  return docs[0]?.slug || null;
+});
+
+/** Publishes posts whose scheduled time has passed (Payload jobs queue). */
+export async function runDueJobs() {
+  if (!CMS_ENABLED) return;
+  try {
+    const payload = await getPayloadClient();
+    await payload.jobs.run({ limit: 10 });
+  } catch (err) {
+    console.error("[jobs] scheduled publish failed", err);
+  }
+}
 
 /** One published post, or the latest draft when `draft` is true (preview). */
 export const getPost = cache(async (slug, lang, draft = false) => {
@@ -171,9 +271,7 @@ export const getPost = cache(async (slug, lang, draft = false) => {
     collection: "posts",
     locale: lang,
     fallbackLocale: "en",
-    where: draft
-      ? { slug: { equals: slug } }
-      : { and: [{ slug: { equals: slug } }, { _status: { equals: "published" } }] },
+    where: draft ? { slug: { equals: slug } } : { and: [{ slug: { equals: slug } }, PUBLISHED] },
     draft,
     overrideAccess: draft,
     depth: 2,
@@ -181,6 +279,44 @@ export const getPost = cache(async (slug, lang, draft = false) => {
   });
   const doc = docs[0];
   if (!doc) return null;
+
+  // Related: chosen by hand, else same category/tags, else latest.
+  let related = (doc.relatedPosts || []).filter((r) => r && typeof r === "object" && r._status === "published");
+  if (related.length < 3) {
+    const catIds = (doc.categories || []).map((c) => (typeof c === "object" ? c.id : c));
+    const or = [];
+    if (catIds.length) or.push({ categories: { in: catIds } });
+    if (doc.tags?.length) or.push({ tags: { in: doc.tags } });
+    const exclude = [doc.id, ...related.map((r) => r.id)];
+    const pick = async (extra) =>
+      (
+        await payload.find({
+          collection: "posts",
+          locale: lang,
+          fallbackLocale: "en",
+          where: { and: [PUBLISHED, { id: { not_in: exclude } }, ...extra] },
+          sort: "-publishedAt",
+          depth: 1,
+          limit: 3 - related.length,
+        })
+      ).docs;
+    if (or.length) related = related.concat(await pick([{ or }]));
+    if (related.length < 3) {
+      exclude.push(...related.map((r) => r.id));
+      related = related.concat(await pick([]));
+    }
+  }
+
+  const { docs: comments } = doc.allowComments === false
+    ? { docs: [] }
+    : await payload.find({
+        collection: "comments",
+        where: { and: [{ post: { equals: doc.id } }, { status: { equals: "approved" } }] },
+        sort: "createdAt",
+        depth: 0,
+        pagination: false,
+      });
+
   return {
     ...normalizePostSummary(doc),
     coverImage: normalizeMedia(doc.coverImage, "hero"),
@@ -188,6 +324,10 @@ export const getPost = cache(async (slug, lang, draft = false) => {
     metaTitle: doc.metaTitle || doc.title,
     metaDescription: doc.metaDescription || doc.excerpt || "",
     ogImage: normalizeMedia(doc.ogImage || doc.coverImage, "hero"),
+    canonicalUrl: doc.canonicalUrl || null,
     noindex: Boolean(doc.noindex),
+    allowComments: doc.allowComments !== false,
+    related: related.slice(0, 3).map(normalizePostSummary),
+    comments: comments.map(normalizeComment),
   };
 });

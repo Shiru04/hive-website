@@ -69,7 +69,14 @@ export interface Config {
   collections: {
     services: Service;
     posts: Post;
+    categories: Category;
+    authors: Author;
+    comments: Comment;
+    subscribers: Subscriber;
+    'post-stats': PostStat;
+    'poll-votes': PollVote;
     media: Media;
+    files: File;
     users: User;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -81,7 +88,14 @@ export interface Config {
   collectionsSelect: {
     services: ServicesSelect<false> | ServicesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    authors: AuthorsSelect<false> | AuthorsSelect<true>;
+    comments: CommentsSelect<false> | CommentsSelect<true>;
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    'post-stats': PostStatsSelect<false> | PostStatsSelect<true>;
+    'poll-votes': PollVotesSelect<false> | PollVotesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    files: FilesSelect<false> | FilesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -281,7 +295,7 @@ export interface Post {
   id: number;
   title: string;
   /**
-   * Short summary for the blog list and social previews.
+   * Short summary for the blog list, RSS and social previews.
    */
   excerpt?: string | null;
   coverImage?: (number | null) | Media;
@@ -301,7 +315,11 @@ export interface Post {
     [k: string]: unknown;
   } | null;
   /**
-   * Defaults to the title.
+   * Leave empty to pick automatically by category and tags.
+   */
+  relatedPosts?: (number | Post)[] | null;
+  /**
+   * Defaults to the title. ~60 characters.
    */
   metaTitle?: string | null;
   /**
@@ -312,22 +330,62 @@ export interface Post {
    * Defaults to the cover image.
    */
   ogImage?: (number | null) | Media;
+  /**
+   * Only if this post was first published elsewhere.
+   */
+  canonicalUrl?: string | null;
   noindex?: boolean | null;
   /**
-   * URL: /blog/<slug>. Lowercase, hyphens.
+   * URL: /blog/<slug>. Filled from the title if empty.
    */
-  slug: string;
+  slug?: string | null;
   publishedAt?: string | null;
-  authorName?: string | null;
+  author?: (number | null) | Author;
+  categories?: (number | Category)[] | null;
   tags?: string[] | null;
+  featured?: boolean | null;
+  allowComments?: boolean | null;
   /**
    * Minutes, calculated on save.
    */
   readingTime?: number | null;
+  createdBy?: (number | null) | User;
+  /**
+   * Old URLs that redirect to this post.
+   */
+  previousSlugs?: string[] | null;
+  authorName?: string | null;
   importedFrom?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors".
+ */
+export interface Author {
+  id: number;
+  name: string;
+  slug: string;
+  /**
+   * e.g. Founder, Performance Marketing Lead
+   */
+  title?: string | null;
+  photo?: (number | null) | Media;
+  bio?: string | null;
+  links?: {
+    website?: string | null;
+    linkedin?: string | null;
+    x?: string | null;
+    instagram?: string | null;
+  };
+  /**
+   * CMS account of this author (new posts default to it).
+   */
+  user?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -336,8 +394,13 @@ export interface Post {
 export interface User {
   id: number;
   name?: string | null;
+  role: 'admin' | 'editor' | 'writer' | 'guest';
   updatedAt: string;
   createdAt: string;
+  enableAPIKey?: boolean | null;
+  apiKey?: string | null;
+  apiKeyIndex?: string | null;
+  hasAPIKey?: boolean | null;
   email: string;
   resetPasswordToken?: string | null;
   resetPasswordExpiration?: string | null;
@@ -355,6 +418,119 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Reader comments. New comments wait here as "Pending" until approved.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments".
+ */
+export interface Comment {
+  id: number;
+  post: number | Post;
+  /**
+   * Reply to this comment.
+   */
+  parent?: (number | null) | Comment;
+  authorName: string;
+  /**
+   * Never shown publicly.
+   */
+  authorEmail?: string | null;
+  body: string;
+  status?: ('pending' | 'approved' | 'spam') | null;
+  isTeamReply?: boolean | null;
+  locale?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Newsletter sign-ups from the blog. Export to your email tool from the list view.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers".
+ */
+export interface Subscriber {
+  id: number;
+  email: string;
+  status?: ('active' | 'unsubscribed') | null;
+  locale?: string | null;
+  /**
+   * Page where they subscribed.
+   */
+  source?: string | null;
+  unsubscribeToken?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Views and likes per post (updated by the site).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "post-stats".
+ */
+export interface PostStat {
+  id: number;
+  post: number | Post;
+  views?: number | null;
+  likes?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "poll-votes".
+ */
+export interface PollVote {
+  id: number;
+  post: number | Post;
+  pollId: string;
+  option: number;
+  /**
+   * Anonymous hash, one vote per reader.
+   */
+  voter: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * GIFs, audio, PDFs and other downloads. Stored as-is (no resizing). Use Media for regular images.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "files".
+ */
+export interface File {
+  id: number;
+  title?: string | null;
+  /**
+   * For GIFs: describe the animation.
+   */
+  alt?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -481,8 +657,36 @@ export interface PayloadLockedDocument {
         value: number | Post;
       } | null)
     | ({
+        relationTo: 'categories';
+        value: number | Category;
+      } | null)
+    | ({
+        relationTo: 'authors';
+        value: number | Author;
+      } | null)
+    | ({
+        relationTo: 'comments';
+        value: number | Comment;
+      } | null)
+    | ({
+        relationTo: 'subscribers';
+        value: number | Subscriber;
+      } | null)
+    | ({
+        relationTo: 'post-stats';
+        value: number | PostStat;
+      } | null)
+    | ({
+        relationTo: 'poll-votes';
+        value: number | PollVote;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'files';
+        value: number | File;
       } | null)
     | ({
         relationTo: 'users';
@@ -598,19 +802,113 @@ export interface PostsSelect<T extends boolean = true> {
   excerpt?: T;
   coverImage?: T;
   content?: T;
+  relatedPosts?: T;
   metaTitle?: T;
   metaDescription?: T;
   ogImage?: T;
+  canonicalUrl?: T;
   noindex?: T;
   slug?: T;
   publishedAt?: T;
-  authorName?: T;
+  author?: T;
+  categories?: T;
   tags?: T;
+  featured?: T;
+  allowComments?: T;
   readingTime?: T;
+  createdBy?: T;
+  previousSlugs?: T;
+  authorName?: T;
   importedFrom?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  description?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors_select".
+ */
+export interface AuthorsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  title?: T;
+  photo?: T;
+  bio?: T;
+  links?:
+    | T
+    | {
+        website?: T;
+        linkedin?: T;
+        x?: T;
+        instagram?: T;
+      };
+  user?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments_select".
+ */
+export interface CommentsSelect<T extends boolean = true> {
+  post?: T;
+  parent?: T;
+  authorName?: T;
+  authorEmail?: T;
+  body?: T;
+  status?: T;
+  isTeamReply?: T;
+  locale?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers_select".
+ */
+export interface SubscribersSelect<T extends boolean = true> {
+  email?: T;
+  status?: T;
+  locale?: T;
+  source?: T;
+  unsubscribeToken?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "post-stats_select".
+ */
+export interface PostStatsSelect<T extends boolean = true> {
+  post?: T;
+  views?: T;
+  likes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "poll-votes_select".
+ */
+export interface PollVotesSelect<T extends boolean = true> {
+  post?: T;
+  pollId?: T;
+  option?: T;
+  voter?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -667,12 +965,37 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "files_select".
+ */
+export interface FilesSelect<T extends boolean = true> {
+  title?: T;
+  alt?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
+  enableAPIKey?: T;
+  apiKey?: T;
+  apiKeyIndex?: T;
+  hasAPIKey?: T;
   email?: T;
   resetPasswordToken?: T;
   resetPasswordExpiration?: T;
@@ -845,6 +1168,39 @@ export interface GalleryBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "GifBlock".
+ */
+export interface GifBlock {
+  /**
+   * Upload a .gif to Files (kept animated).
+   */
+  file?: (number | null) | File;
+  /**
+   * Or paste a GIF link (e.g. from GIPHY: copy the "GIF link").
+   */
+  url?: string | null;
+  alt?: string | null;
+  caption?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'gif';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BeforeAfterBlock".
+ */
+export interface BeforeAfterBlock {
+  before: number | Media;
+  after: number | Media;
+  beforeLabel?: string | null;
+  afterLabel?: string | null;
+  caption?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'beforeAfter';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "VideoBlock".
  */
 export interface VideoBlock {
@@ -857,6 +1213,81 @@ export interface VideoBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'video';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AudioBlock".
+ */
+export interface AudioBlock {
+  file?: (number | null) | File;
+  /**
+   * Or a link: .mp3 file, Spotify or SoundCloud.
+   */
+  url?: string | null;
+  title?: string | null;
+  caption?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'audio';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SocialEmbedBlock".
+ */
+export interface SocialEmbedBlock {
+  /**
+   * Link to a post on X, Instagram, TikTok, LinkedIn, Facebook, Pinterest or Spotify.
+   */
+  url: string;
+  caption?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'socialEmbed';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LinkPreviewBlock".
+ */
+export interface LinkPreviewBlock {
+  url: string;
+  title?: string | null;
+  description?: string | null;
+  image?: (number | null) | Media;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'linkPreview';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "DownloadBlock".
+ */
+export interface DownloadBlock {
+  file: number | File;
+  /**
+   * Defaults to the file title or name.
+   */
+  label?: string | null;
+  description?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'download';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PollBlock".
+ */
+export interface PollBlock {
+  question: string;
+  options?:
+    | {
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  showResults?: ('afterVote' | 'always') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'poll';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1001,6 +1432,23 @@ export interface DividerBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'divider';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HtmlBlock".
+ */
+export interface HtmlBlock {
+  /**
+   * Embed code (forms, widgets, maps…). Runs isolated in a sandboxed frame.
+   */
+  html: string;
+  /**
+   * Frame height in pixels.
+   */
+  height?: number | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'html';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

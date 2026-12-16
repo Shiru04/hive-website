@@ -292,10 +292,166 @@ export const DividerBlock: Block = {
   ],
 }
 
+export const GifBlock: Block = {
+  slug: 'gif',
+  interfaceName: 'GifBlock',
+  labels: { singular: 'GIF', plural: 'GIFs' },
+  fields: [
+    {
+      name: 'file',
+      type: 'upload',
+      relationTo: 'files',
+      filterOptions: { mimeType: { equals: 'image/gif' } },
+      admin: { description: 'Upload a .gif to Files (kept animated).' },
+    },
+    {
+      name: 'url',
+      type: 'text',
+      admin: { description: 'Or paste a GIF link (e.g. from GIPHY: copy the "GIF link").', condition: (_, s) => !s?.file },
+    },
+    { name: 'alt', type: 'text' },
+    { name: 'caption', type: 'text' },
+  ],
+}
+
+export const AudioBlock: Block = {
+  slug: 'audio',
+  interfaceName: 'AudioBlock',
+  labels: { singular: 'Audio', plural: 'Audio' },
+  fields: [
+    { name: 'file', type: 'upload', relationTo: 'files', filterOptions: { mimeType: { contains: 'audio' } } },
+    {
+      name: 'url',
+      type: 'text',
+      admin: { description: 'Or a link: .mp3 file, Spotify or SoundCloud.', condition: (_, s) => !s?.file },
+    },
+    { name: 'title', type: 'text' },
+    { name: 'caption', type: 'text' },
+  ],
+}
+
+export const FileBlock: Block = {
+  slug: 'download',
+  interfaceName: 'DownloadBlock',
+  labels: { singular: 'File download', plural: 'File downloads' },
+  fields: [
+    { name: 'file', type: 'upload', relationTo: 'files', required: true },
+    { name: 'label', type: 'text', admin: { description: 'Defaults to the file title or name.' } },
+    { name: 'description', type: 'text' },
+  ],
+}
+
+export const PollBlock: Block = {
+  slug: 'poll',
+  interfaceName: 'PollBlock',
+  labels: { singular: 'Poll', plural: 'Polls' },
+  fields: [
+    { name: 'question', type: 'text', required: true },
+    {
+      name: 'options',
+      type: 'array',
+      minRows: 2,
+      maxRows: 8,
+      fields: [{ name: 'label', type: 'text', required: true }],
+    },
+    {
+      name: 'showResults',
+      type: 'select',
+      defaultValue: 'afterVote',
+      options: [
+        { label: 'After voting', value: 'afterVote' },
+        { label: 'Always', value: 'always' },
+      ],
+    },
+  ],
+}
+
+export const SocialEmbedBlock: Block = {
+  slug: 'socialEmbed',
+  interfaceName: 'SocialEmbedBlock',
+  labels: { singular: 'Social post', plural: 'Social posts' },
+  fields: [
+    {
+      name: 'url',
+      type: 'text',
+      required: true,
+      admin: { description: 'Link to a post on X, Instagram, TikTok, LinkedIn, Facebook, Pinterest or Spotify.' },
+    },
+    { name: 'caption', type: 'text' },
+  ],
+}
+
+export const HtmlBlock: Block = {
+  slug: 'html',
+  interfaceName: 'HtmlBlock',
+  labels: { singular: 'HTML embed', plural: 'HTML embeds' },
+  fields: [
+    {
+      name: 'html',
+      type: 'code',
+      required: true,
+      admin: {
+        language: 'html',
+        description: 'Embed code (forms, widgets, maps…). Runs isolated in a sandboxed frame.',
+      },
+    },
+    { name: 'height', type: 'number', defaultValue: 400, admin: { description: 'Frame height in pixels.' } },
+  ],
+}
+
+export const LinkPreviewBlock: Block = {
+  slug: 'linkPreview',
+  interfaceName: 'LinkPreviewBlock',
+  labels: { singular: 'Link preview', plural: 'Link previews' },
+  fields: [
+    { name: 'url', type: 'text', required: true },
+    {
+      type: 'collapsible',
+      label: 'Override (optional — filled automatically from the page)',
+      admin: { initCollapsed: true },
+      fields: [
+        { name: 'title', type: 'text' },
+        { name: 'description', type: 'textarea' },
+        { name: 'image', type: 'upload', relationTo: 'media' },
+      ],
+    },
+  ],
+}
+
+export const BeforeAfterBlock: Block = {
+  slug: 'beforeAfter',
+  interfaceName: 'BeforeAfterBlock',
+  labels: { singular: 'Before / after', plural: 'Before / after' },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        { name: 'before', type: 'upload', relationTo: 'media', required: true },
+        { name: 'after', type: 'upload', relationTo: 'media', required: true },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'beforeLabel', type: 'text', defaultValue: 'Before' },
+        { name: 'afterLabel', type: 'text', defaultValue: 'After' },
+      ],
+    },
+    { name: 'caption', type: 'text' },
+  ],
+}
+
 export const postBlocks: Block[] = [
   ImageBlock,
   GalleryBlock,
+  GifBlock,
+  BeforeAfterBlock,
   VideoBlock,
+  AudioBlock,
+  SocialEmbedBlock,
+  LinkPreviewBlock,
+  FileBlock,
+  PollBlock,
   ButtonBlock,
   CtaBlock,
   ServicesBlock,
@@ -305,6 +461,7 @@ export const postBlocks: Block[] = [
   ColumnsBlock,
   QuoteBlock,
   DividerBlock,
+  HtmlBlock,
   CodeBlock({
     defaultLanguage: 'ts',
     languages: { plaintext: 'Plain text', js: 'JavaScript', ts: 'TypeScript', html: 'HTML', css: 'CSS', bash: 'Shell', json: 'JSON' },

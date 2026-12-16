@@ -3,6 +3,10 @@ import { RichText, LinkJSXConverter } from "@payloadcms/richtext-lexical/react";
 import ServiceCard from "../ServiceCard.jsx";
 import PricingPlans from "../PricingPlans.jsx";
 import { formatStartingAt } from "../../lib/pricing.js";
+import { TEXT_STATES } from "../../payload/textStates.js";
+import Poll from "./Poll.jsx";
+import BeforeAfter from "./BeforeAfter.jsx";
+import { AudioEmbed, Download, HtmlEmbed, LinkPreview, SocialEmbed } from "./embeds.jsx";
 import en from "../../locales/en.json";
 import es from "../../locales/es.json";
 import de from "../../locales/de.json";
@@ -341,9 +345,31 @@ function internalDocToHref(lang) {
   };
 }
 
-function buildConverters({ lang, services }) {
+/** CSS for a text node's color/highlight state ($: { color: "yellow" }). */
+function textStateStyle(state) {
+  if (!state) return null;
+  const style = {};
+  for (const [key, value] of Object.entries(state)) {
+    const css = TEXT_STATES[key]?.[value]?.css;
+    if (!css) continue;
+    for (const [prop, v] of Object.entries(css)) {
+      style[prop.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
+    }
+  }
+  return Object.keys(style).length ? style : null;
+}
+
+const fileUrl = (f) => (f && typeof f === "object" ? f.url : null);
+
+function buildConverters({ lang, services, postId }) {
   const converters = ({ defaultConverters }) => ({
     ...defaultConverters,
+    text: (args) => {
+      let out = defaultConverters.text(args);
+      if (args.node.format & 128) out = <mark>{out}</mark>;
+      const style = textStateStyle(args.node.$);
+      return style ? <span style={style}>{out}</span> : out;
+    },
     ...LinkJSXConverter({ internalDocToHref: internalDocToHref(lang) }),
     upload: ({ node }) => {
       const img = imageFrom({ image: node.value, alt: node.fields?.alt });
@@ -370,17 +396,58 @@ function buildConverters({ lang, services }) {
       pullQuote: ({ node }) => <PullQuote fields={node.fields} />,
       divider: ({ node }) => <hr className={`my-10 ${DIVIDER[node.fields.style] || DIVIDER.solid}`} />,
       Code: ({ node }) => <Code fields={node.fields} />,
+      gif: ({ node }) => {
+        const src = fileUrl(node.fields.file) || node.fields.url;
+        return src ? (
+          <Figure img={{ url: src, alt: node.fields.alt || node.fields.file?.alt || "" }} caption={node.fields.caption} />
+        ) : null;
+      },
+      audio: ({ node }) => (
+        <AudioEmbed src={fileUrl(node.fields.file) || node.fields.url} title={node.fields.title} caption={node.fields.caption} />
+      ),
+      download: ({ node }) => (
+        <Download file={node.fields.file} label={node.fields.label} description={node.fields.description} />
+      ),
+      poll: ({ node }) => (
+        <Poll
+          postId={postId}
+          pollId={node.fields.id}
+          question={node.fields.question}
+          options={node.fields.options || []}
+          showResults={node.fields.showResults}
+          lang={lang}
+        />
+      ),
+      beforeAfter: ({ node }) => (
+        <BeforeAfter
+          before={imageFrom({ image: node.fields.before })}
+          after={imageFrom({ image: node.fields.after })}
+          beforeLabel={node.fields.beforeLabel || undefined}
+          afterLabel={node.fields.afterLabel || undefined}
+          caption={node.fields.caption}
+        />
+      ),
+      socialEmbed: ({ node }) => <SocialEmbed url={node.fields.url} caption={node.fields.caption} />,
+      html: ({ node }) => <HtmlEmbed html={node.fields.html} height={node.fields.height} />,
+      linkPreview: ({ node }) => (
+        <LinkPreview
+          url={node.fields.url}
+          title={node.fields.title}
+          description={node.fields.description}
+          image={typeof node.fields.image === "object" ? node.fields.image : null}
+        />
+      ),
     },
   });
   return converters;
 }
 
-export default function PostRichText({ data, lang = "en", services = [] }) {
+export default function PostRichText({ data, lang = "en", services = [], postId = null }) {
   if (!data?.root) return null;
   return (
     <RichText
       data={data}
-      converters={buildConverters({ lang, services })}
+      converters={buildConverters({ lang, services, postId })}
       className="cms-content cms-post"
     />
   );
